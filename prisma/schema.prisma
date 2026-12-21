@@ -1,0 +1,113 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  EATER
+  MANAGER
+}
+
+enum MealType {
+  LUNCH
+  DINNER
+}
+
+enum MealStatus {
+  ALLOTTED
+  CANCELLED
+}
+
+enum PayStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+}
+
+model User {
+  id          String       @id @default(cuid())
+  name        String
+  email       String       @unique
+  hash        String
+  role        Role         @default(EATER)
+  enrollments Enrollment[]
+  meals       Meal[]
+  payments    Payment[]
+  refunds     Refund[]
+}
+
+model Session {
+  id          String       @id @default(cuid())
+  startDate   String
+  mealPrice   Int          @default(50)
+  feastPrice  Int          @default(0)
+  serviceFee  Int          @default(0)
+  devFee      Int          @default(0)
+  open        Boolean      @default(false)
+  closed      Boolean      @default(false)
+  enrollments Enrollment[]
+  meals       Meal[]
+  payments    Payment[]
+  refunds     Refund[]
+}
+
+model Enrollment {
+  id        String  @id @default(cuid())
+  userId    String
+  sessionId String
+  feast     Boolean @default(true)
+  user      User    @relation(fields: [userId], references: [id])
+  session   Session @relation(fields: [sessionId], references: [id])
+
+  @@unique([userId, sessionId])
+}
+
+model Meal {
+  id          String     @id @default(cuid())
+  sessionId   String
+  userId      String
+  date        String
+  type        MealType
+  status      MealStatus @default(ALLOTTED)
+  token       String     @unique @default(cuid())
+  cancelledAt DateTime?
+  collectedAt DateTime?
+  user        User       @relation(fields: [userId], references: [id])
+  session     Session    @relation(fields: [sessionId], references: [id])
+
+  @@unique([userId, sessionId, date, type])
+}
+
+model Payment {
+  id        String    @id @default(cuid())
+  userId    String
+  sessionId String
+  amount    Int
+  ref       String
+  status    PayStatus @default(PENDING)
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id])
+  session   Session   @relation(fields: [sessionId], references: [id])
+}
+
+model Refund {
+  id        String   @id @default(cuid())
+  userId    String
+  sessionId String
+  amount    Int
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+  session   Session  @relation(fields: [sessionId], references: [id])
+}
+
+model Attempt {
+  id        String   @id @default(cuid())
+  token     String
+  ok        Boolean
+  reason    String
+  createdAt DateTime @default(now())
+}
